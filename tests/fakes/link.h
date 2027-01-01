@@ -1,4 +1,4 @@
-// Baut gültige WRITEs des Freigabeprotokolls (protokollentwurf.md, Abschnitt 1) mit den Nummern aus dem Stand des Boards,
+// Baut gültige WRITEs des Freigabeprotokolls mit den Nummern aus dem Stand des Boards,
 // damit die Tests der Firmware es freigeben können: erst "alles aus", dann "ein", dann die Sollwerte. Das ist nur eine
 // Abkürzung (kein READ, keine Bestätigung, keine Grenzen). Den Ablauf der HAL-Komponente prüft tests/gemeinsam/.
 #pragma once

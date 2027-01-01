@@ -419,9 +419,8 @@ static void files()
 	const std::string root = here() + "../LinuxCNC/";
 	const std::vector<std::string> names = {
 		here() + "konfigurationen/maschine-ec500.txt",
-		root + "ec300-rt1052.txt", root + "ec500-rt1052-DMA-ENC.txt", root + "ec500-rt1052-DMA.txt", root + "ec500-rt1052.txt", root + "nvem-rt1052.txt",
-		root + "remora-ec500-DMA/ec500-rt1052-DMA-ENC.txt", root + "remora-ec500-DMA/ec500-rt1052-DMA.txt",
-		root + "remora-ec500-DMA_closed_loop/ec500-rt1052-DMA_ENC_Closed_Loop.txt", root + "remora-rt1052-basic/ec500-rt1052.txt",
+		root + "ec300-rt1052.txt", root + "nvem-rt1052.txt",
+		root + "remora-ec500/ec500-rt1052-DMA-ENC.txt", root + "remora-ec500/ec500-rt1052-DMA.txt",
 	};
 	for (const std::string& name : names)
 	{

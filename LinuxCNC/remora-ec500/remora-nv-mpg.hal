@@ -50,6 +50,8 @@
 	net mpg-scale => axis.z.jog-scale
 	
 	# The MPG inputs
+	# EC500: WHA and WHB are data bits 20 and 21 in ec500-rt1052-DMA.txt, on EC300 and NVEM 25 and 26.
+	# ec500-rt1052-DMA-ENC.txt has neither these inputs nor the NVMPG module
 	net mpg-a encoder.0.phase-A <= remora.input.20
 	net mpg-b encoder.0.phase-B <= remora.input.21
 

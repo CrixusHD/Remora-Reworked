@@ -2147,7 +2147,7 @@ static void machineOnOffAt(int later)	// richtig verdrahtet, „Maschine ein“ 
 }
 static void machineOnOff(void) { ISOLATED(machineOnOffAt, 0, 1); }
 
-// Neue Maschine ohne Notaus-Taster, verdrahtet wie LinuxCNC/remora-rt1052-basic: remora.enable und remora.reset kommen nur aus iocontrol, also von den
+// Neue Maschine ohne Notaus-Taster, verdrahtet wie LinuxCNC/remora-ec500: remora.enable und remora.reset kommen nur aus iocontrol, also von den
 // Knöpfen am Bildschirm, remora.status geht direkt auf emc-enable-in. Alle Eingänge des Boards sind 0.
 static void noEstopButton(void)
 {

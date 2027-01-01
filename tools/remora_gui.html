@@ -1,0 +1,392 @@
+<!doctype html>
+<!-- Seite für remora_gui.py. Alle Texte stehen dort in TEXTS. Texte aus Dateien und vom Board immer nur als textContent einsetzen. -->
+<html><head><meta charset="utf-8"><title>Remora</title><style>
+:root {
+  color-scheme: dark; --back: #262624; --area: #30302e; --button: #393937; --line: #4a4a45; --text: #e8e6e3; --quiet: #a8a6a0;
+  --accent: #d97757; --error: #f08a7e; --good: #8fbf7f; --warn: #e5b567;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+body { margin: 0; height: 100vh; display: flex; background: var(--back); color: var(--text); font: 14px "Segoe UI", system-ui, sans-serif }
+button, select, input { font: inherit; color: var(--text); background: var(--button); border: 1px solid var(--line); border-radius: 8px }
+button { padding: 7px 14px; cursor: pointer }
+button:hover:enabled { border-color: var(--accent) }
+button.main { background: var(--accent); border-color: var(--accent); color: #1f1f1e; font-weight: 600 }
+button:disabled, select:disabled { opacity: .5; cursor: default }
+select { padding: 7px 10px }
+h1 { font-size: 18px; margin: 4px 10px 14px }
+h2 { font-size: 20px; margin: 0 }
+p { margin: 0; line-height: 1.45; color: var(--quiet); max-width: 900px }
+
+nav { flex: 0 0 190px; padding: 14px 10px; background: var(--area); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 4px }
+nav button { background: none; border-color: transparent; text-align: left; padding: 10px }
+nav button[aria-current=page] { background: var(--button); border-color: var(--line); box-shadow: inset 3px 0 var(--accent) }
+nav label { margin-top: auto; display: flex; flex-direction: column; gap: 4px; color: var(--quiet); font-size: 12px }
+
+main { flex: 1; min-width: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px }
+section { flex: 0 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 2px }
+section > :not(.list) { flex-shrink: 0 }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.path { color: var(--quiet); overflow-wrap: anywhere; flex: 1 1 200px }
+.note { color: var(--warn) }
+
+.list { border: 1px solid var(--line); border-radius: 8px; background: var(--area); overflow: auto; max-height: 180px; min-height: 40px }
+#firmware { min-height: 100px }
+.list > * { display: grid; grid-template-columns: 20px var(--columns, 1fr); gap: 10px; padding: 6px 12px; align-items: center }
+.list > label { cursor: pointer }
+.list > label:hover { background: var(--button) }
+.list > * + * { border-top: 1px solid var(--line) }
+.list span { overflow-wrap: anywhere; min-width: 0 }
+.list .head { position: sticky; top: 0; background: var(--button); color: var(--quiet); font-size: 12px }
+.list input { margin: 0; accent-color: var(--accent) }
+#firmware { --columns: 1fr 1.3fr 1.6fr }
+#packages { --columns: 110px 1fr 90px; max-height: none }
+.sum_ok, .present { color: var(--good) }
+.sum_old, .sum_missing, .sum_wrong, .missing { color: var(--warn) }
+#commands { display: flex; flex-direction: column; gap: 8px }
+.command { display: grid; grid-template-columns: 150px 1fr auto; gap: 8px; align-items: center }
+.command code { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #1b1b1a; overflow-wrap: anywhere }
+
+#output { flex: 1 0 130px; min-height: 130px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: #1b1b1a;
+  padding: 10px 12px; font: 13px/1.4 Consolas, "DejaVu Sans Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere }
+footer { display: flex; gap: 8px; align-items: center }
+#status { flex: 1; font-weight: 600 }
+#status::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%;
+  background: var(--quiet) }
+#status.running::before { background: var(--accent) }
+#status.writing { color: var(--warn) }
+#status.writing::before { background: var(--warn) }
+#status.done::before { background: var(--good) }
+#status.failed { color: var(--error) }
+#status.failed::before { background: var(--error) }
+
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--area); color: var(--text); padding: 20px; width: 640px;
+  max-width: 90vw; max-height: 90vh }
+dialog[open] { display: flex; flex-direction: column; gap: 16px }
+dialog::backdrop { background: rgba(0, 0, 0, .6) }
+#question { white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; line-height: 1.5 }
+dialog button:focus { outline: 2px solid var(--text); outline-offset: 2px }
+dialog form { display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0 }
+</style></head><body>
+
+<nav>
+  <h1 data-text="title"></h1>
+  <button data-page="config" data-text="task_config"></button>
+  <button data-page="messages" data-text="task_messages"></button>
+  <button data-page="flash" data-text="task_flash"></button>
+  <button data-page="build" data-text="task_build"></button>
+  <button data-page="packages" data-text="task_packages"></button>
+  <label><span data-text="language"></span><select id="language" class="action"></select></label>
+</nav>
+
+<main>
+  <section id="page-config" hidden>
+    <h2 data-text="task_config"></h2>
+    <p data-text="config_hint"></p>
+    <div class="row"><button id="folder" class="action" data-text="folder"></button><span id="path" class="path"></span></div>
+    <p id="configs-note" class="note"></p>
+    <div id="configs" class="list" role="radiogroup"></div>
+    <div class="row">
+      <button id="check" class="action" data-text="check"></button>
+      <button id="upload" class="action main" data-text="upload"></button>
+    </div>
+  </section>
+
+  <section id="page-messages" hidden>
+    <h2 data-text="task_messages"></h2>
+    <p data-text="messages_hint"></p>
+    <div class="row"><button id="network" class="action main" data-text="read_net"></button></div>
+    <p data-text="serial_hint"></p>
+    <div class="row">
+      <label for="port" data-text="port"></label><select id="port" class="action"></select>
+      <button id="find-ports" class="action" data-text="find_ports"></button>
+      <button id="serial" class="action" data-text="read_serial"></button>
+    </div>
+    <p id="ports-note" class="note"></p>
+  </section>
+
+  <section id="page-flash" hidden>
+    <h2 data-text="task_flash"></h2>
+    <p data-text="flash_hint"></p>
+    <div id="firmware" class="list" role="radiogroup"></div>
+    <div class="row"><button id="flash" class="action main" data-text="flash"></button></div>
+  </section>
+
+  <section id="page-build" hidden>
+    <h2 data-text="task_build"></h2>
+    <p data-text="build_hint"></p>
+    <div class="row"><button id="build" class="action main" data-text="build"></button></div>
+  </section>
+
+  <section id="page-packages" hidden>
+    <h2 data-text="task_packages"></h2>
+    <p id="packages-note"></p>
+    <div id="packages" class="list"></div>
+    <div class="row"><button id="install" class="action main" data-text="install"></button></div>
+    <p id="terminal-hint" data-text="terminal_hint"></p>
+    <div id="commands"></div>
+  </section>
+
+  <div id="output" tabindex="0" role="region"></div>
+  <footer>
+    <div id="status" role="status"></div>
+    <button id="stop" data-text="stop" disabled></button>
+    <button id="save" data-text="save"></button>
+  </footer>
+</main>
+
+<dialog id="dialog" aria-labelledby="question">
+  <div id="question"></div>
+  <form method="dialog"><button id="no" value="no" data-text="cancel"></button><button id="yes" value="yes" class="main"></button></form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const all = selector => document.querySelectorAll(selector);
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+const KEEP = 300000;  // so viele Zeichen Ausgabe bleiben in der Seite, mehr macht sie träge. Gespeichert wird alles
+let texts = {}, page = 'config', busy = false, canInstall = false, statusKey = 'ready', shown = 0, atEnd = true, endTop = 0;
+let dialogs = Promise.resolve();
+
+function element(tag, text, kind) {
+  const made = document.createElement(tag);
+  made.textContent = text || '';
+  made.className = kind || '';
+  return made;
+}
+
+// ---- Dialog in der Seite, immer nur einer. Ergibt true nur nach einem Klick auf den Knopf mit dem Text yes
+function ask(text, yes) {
+  const show = () => new Promise(done => {
+    $('question').textContent = text;
+    $('no').hidden = !yes;
+    $('yes').textContent = yes || texts.ok;
+    $('yes').disabled = Boolean(yes);  // kurz gesperrt, sonst beantwortet ein Doppelklick gleich die nächste Frage mit
+    if (yes) setTimeout(() => { $('yes').disabled = false }, 500);
+    $('dialog').returnValue = '';
+    $('dialog').onclose = () => done($('dialog').returnValue === 'yes');
+    $('dialog').showModal();
+    $(yes ? 'no' : 'yes').focus();
+  });
+  return dialogs = dialogs.then(show);
+}
+
+// ---- Aufruf in remora_gui.py. Fehler erscheinen als Meldung und ergeben null
+async function call(name, ...values) {
+  let result;
+  try {
+    result = await pywebview.api[name](...values);
+  } catch (error) {
+    result = {error: String(error.message || error)};
+  }
+  if (!result || !result.error) return result;
+  await ask(result.error);
+  return null;
+}
+
+// ---- Anzeige
+function setStatus(key) {
+  statusKey = key;
+  $('status').textContent = texts[key];
+  $('status').className = key;
+}
+
+function setBusy(value) {
+  busy = value;
+  for (const item of all('.action')) item.disabled = busy;
+  $('install').disabled = busy || !canInstall;
+  $('stop').disabled = !busy;
+}
+
+// Mitscrollen, solange man unten steht. Erst Hochschieben beendet es, nicht schon eine andere Höhe des Feldes
+function toEnd() {
+  $('output').scrollTop = $('output').scrollHeight;
+  endTop = $('output').scrollTop;
+}
+
+function checkEnd() {
+  const box = $('output');
+  if (box.scrollHeight - box.scrollTop - box.clientHeight < 5) atEnd = true;
+  else if (box.scrollTop < endTop) atEnd = false;
+}
+
+$('output').onscroll = checkEnd;
+new ResizeObserver(() => atEnd && toEnd()).observe($('output'));
+
+function append(text) {
+  if (!text) return;
+  checkEnd();
+  const box = $('output');
+  const last = box.lastChild;  // ein Block endet immer mit einer ganzen Zeile, so bleibt das Anhängen auch bei viel Text schnell
+  if (last && last.className === 'text' && !last.textContent.endsWith('\n')) last.append(text);
+  else box.append(element('div', text, 'text'));
+  shown += text.length;
+  if (!atEnd) return;
+  while (shown > KEEP && box.children.length > 2) {
+    if (box.firstChild.className === 'text') box.prepend(element('div', texts.older_output, 'note'));
+    shown -= box.children[1].textContent.length;
+    box.children[1].remove();
+  }
+  toEnd();
+}
+
+// rows: [{name, cells: [[Text, Klasse], ...]}]. Die Wahl bleibt beim Neuaufbau erhalten
+function showChoices(id, rows) {
+  const before = chosen(id);
+  $(id).replaceChildren(...rows.map(row => {
+    const line = element('label'), input = element('input');
+    input.type = 'radio';
+    input.name = id;
+    input.value = row.name;
+    input.checked = row.name === before;
+    line.append(input, ...row.cells.map(([text, kind]) => element('span', text, kind)));
+    return line;
+  }));
+}
+
+function chosen(id) {
+  const input = $(id).querySelector('input:checked');
+  return input ? input.value : '';
+}
+
+function showConfigs(found) {
+  if (!found) return;
+  if ($('path').textContent !== found.folder) $('configs').replaceChildren();  // anderer Ordner: nichts vorausgewählt
+  $('path').textContent = found.folder;
+  $('configs-note').textContent = found.note;
+  $('configs-note').hidden = !found.note;
+  $('configs').hidden = !found.names.length;
+  showChoices('configs', found.names.map(name => ({name, cells: [[name]]})));
+}
+
+async function showPorts() {
+  const found = await call('ports'), before = $('port').value;
+  if (!found) return;
+  const options = found.ports.map(port => new Option(port, port, false, port === before));
+  $('port').replaceChildren(...(options.length ? options : [new Option(texts.no_ports, '')]));
+  $('ports-note').textContent = found.note;
+  $('ports-note').hidden = !found.note;
+}
+
+async function showFirmware() {
+  const found = await call('firmware');
+  if (!found) return;
+  showChoices('firmware', found.map(file => ({name: file.name, cells: [[file.version], [file.name], [file.sum, file.state]]})));
+  const head = element('div', '', 'head');
+  head.append(element('span'), ...['col_version', 'col_file', 'col_sum'].map(key => element('span', texts[key])));
+  $('firmware').prepend(found.length ? head : element('p', texts.no_firmware));
+}
+
+async function showPackages() {
+  const found = await call('packages');
+  if (!found) return;
+  $('packages-note').textContent = found.note;
+  $('packages').replaceChildren(...found.rows.map(item => {
+    const line = element('div'), state = item.present ? 'present' : 'missing';
+    line.append(element('span', item.present ? '✓' : '–', state), element('span', item.name), element('span', item.use),
+      element('span', texts[state], state));
+    return line;
+  }));
+  canInstall = found.can_install;
+  $('install').disabled = busy || !canInstall;
+  $('terminal-hint').hidden = !found.commands.length;
+  $('commands').replaceChildren(...found.commands.map(([name, command]) => {
+    const line = element('div', '', 'command'), code = element('code', command), button = element('button', texts.copy);
+    button.onclick = async () => {
+      getSelection().selectAllChildren(code);  // bleibt markiert, falls das Kopieren nicht erlaubt ist
+      if (!document.execCommand('copy')) return;
+      button.textContent = texts.copied;
+      await sleep(1500);
+      button.textContent = texts.copy;
+    };
+    line.append(element('span', name), code, button);
+    return line;
+  }));
+}
+
+const refresh = {
+  config: async () => showConfigs(await call('configs')), messages: showPorts, flash: showFirmware, build: () => {}, packages: showPackages,
+};
+
+function showPage(name) {
+  page = name;
+  for (const section of all('section')) section.hidden = section.id !== 'page-' + page;
+  for (const button of all('nav button')) button.setAttribute('aria-current', button.dataset.page === page ? 'page' : 'false');
+  return refresh[page]();
+}
+
+function showState(state) {
+  if (!state) return;
+  texts = state.texts;
+  document.documentElement.lang = ['de', 'en'][state.language];
+  document.title = texts.title;
+  for (const item of all('[data-text]')) item.textContent = texts[item.dataset.text];
+  $('output').setAttribute('aria-label', texts.output);
+  $('language').replaceChildren(...state.languages.map((name, index) => new Option(name, index, false, index === state.language)));
+  setStatus(statusKey);
+  return showPage(page);
+}
+
+// ---- Vorgänge
+async function run(name, ...values) {
+  if (busy) return;
+  setBusy(true);
+  if (await call(name, ...values)) {
+    $('output').replaceChildren();
+    shown = 0;
+    toEnd();
+    atEnd = true;
+    setStatus('running');
+    setStatus(await follow());
+  }
+  setBusy(false);
+  refresh[page]();
+}
+
+// Holt ab, was der Vorgang meldet, bis er zu Ende ist
+async function follow() {
+  for (;;) {
+    let news;
+    try {
+      news = await pywebview.api.poll();
+    } catch (error) {
+      append(String(error.message || error) + '\n');
+      await sleep(2000);
+      continue;
+    }
+    append(news.text);
+    if (news.ask) ask(news.ask.text, texts.continue).then(yes => call('answer', news.ask.id, yes));
+    if (news.close) ask(texts.close_writing, texts.close_anyway).then(yes => yes && call('close'));
+    if (news.end) return news.end;
+    if (news.writing && statusKey !== 'writing') {
+      setStatus('writing');
+      $('stop').disabled = true;
+    }
+    await sleep(100);
+  }
+}
+
+async function save() {
+  const result = await call('save');
+  if (result && result.ask && await ask(result.ask, texts.continue)) call('save_to', result.exists);
+}
+
+for (const button of all('nav button')) button.onclick = () => showPage(button.dataset.page);
+$('language').onchange = async () => showState(await call('set_language', Number($('language').value)));
+$('folder').onclick = async () => showConfigs(await call('choose_folder'));
+$('check').onclick = () => run('start_config', chosen('configs'), false);
+$('upload').onclick = () => run('start_config', chosen('configs'), true);
+$('network').onclick = () => run('start_network');
+$('find-ports').onclick = showPorts;
+$('serial').onclick = () => run('start_serial', $('port').value);
+$('flash').onclick = () => run('start_flash', chosen('firmware'));
+$('build').onclick = () => run('start_build');
+$('install').onclick = () => run('start_install');
+$('stop').onclick = () => call('stop');
+$('save').onclick = save;
+
+const start = async () => showState(await call('state'));
+if (window.pywebview && pywebview.api) start(); else addEventListener('pywebviewready', start);
+</script></body></html>

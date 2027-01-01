@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Baut die Firmware (Release) in einer temporären Kopie und legt .bin, .axf und .map in build/ ab.
 
-Anleitung: docs/howto/bauen.md
+Anleitung: docs/EN/building-and-testing.md
 """
 import argparse
 import hashlib

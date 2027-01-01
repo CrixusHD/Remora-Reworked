@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Übersetzt und startet alle PC-Tests. Beschreibung: docs/howto/testen.md
+"""Übersetzt und startet alle PC-Tests. Beschreibung: docs/EN/building-and-testing.md
 
     python tests/run.py [Test ...] [--linuxcnc ORDNER] [--config DATEI]
 """
@@ -222,14 +222,11 @@ def clock_test():
     limit = int(re.search(r"CONFIG_UPLOAD_TIMEOUT_MS\s+(\d+)U", text).group(1)) / 1000
     wait = re.search(r"#define TFTP_LAST_ACK_WAIT_MS\s+(\d+)U", (SOURCE / "tftpserver.cpp").read_text(encoding="utf-8"))
     wait = int(wait.group(1)) / 1000 if wait else 0
-    scripts = [*sorted((ROOT / "LinuxCNC").glob("*/upload_config.py")), *([ROOT / "configs" / "upload_config.py"] if PRIVATE_REPO else [])]
+    scripts = [ROOT / "tools" / "upload_config.py", *([ROOT / "configs" / "upload_config.py"] if PRIVATE_REPO else [])]
     for script in scripts:
         found = re.findall(r"client\.upload\(.*timeout=(\d+)\)", script.read_text(encoding="utf-8"))
         if len(found) != 1 or not 0.8 < int(found[0]) < min(limit / 3, wait):
             errors.append(f"  FEHLER {script.relative_to(ROOT)}: timeout {found}, Zeitlimit des Boards {limit:.0f} s, nach dem letzten ACK {wait} s")
-    expected = 3 + PRIVATE_REPO
-    if len(scripts) != expected:
-        errors.append(f"  FEHLER {len(scripts)} Upload-Skripte statt {expected}")
     return (FAIL if errors else OK), "\n".join(errors)
 
 
@@ -287,14 +284,14 @@ def examples_test():
 
     # C-23b: Die C-Tests setzen den Pin selbst, die Verdrahtung steht nur hier. Auch die HAL der Maschine
     hals = [*sorted(folder.glob("*/remora-ec500*.hal")), *([ROOT / "configs" / "remora-ec500.hal"] if PRIVATE_REPO else [])]
-    expected = 3 + PRIVATE_REPO
+    expected = 1 + PRIVATE_REPO
     check(len(hals) == expected, "motion-enabled", f"{len(hals)} HAL-Dateien statt {expected}")
     for path in hals:
         check(re.search(r"(?m)^\s*net\s+motion-enabled\s+<=\s+motion\.motion-enabled\s+=>\s+remora\.motion-enabled\s*$", path.read_text(encoding="utf-8")),
               path.relative_to(ROOT).as_posix(), "remora.motion-enabled hängt nicht an motion.motion-enabled")
 
     inis = sorted(folder.glob("*/*.ini"))
-    check(len(inis) == 3, "LinuxCNC", f"{len(inis)} INI-Dateien statt 3")
+    check(len(inis) == 1, "LinuxCNC", f"{len(inis)} INI-Dateien statt 1")
     for path in inis:
         name = path.relative_to(folder).as_posix()
         ini = ini_sections(path)
@@ -306,8 +303,6 @@ def examples_test():
         hal = files[0].read_text(encoding="utf-8")
         check("NOT TESTED ON HARDWARE" in path.read_text(encoding="utf-8").splitlines()[0], name, "Hinweis in der ersten Zeile fehlt")
         check("NOT TESTED ON HARDWARE" in hal.splitlines()[0], files[0].name, "Hinweis in der ersten Zeile fehlt")
-        if "closed_loop" in name:
-            check(all(f.read_text(encoding="utf-8").startswith("# DO NOT USE.") for f in (path, files[0])), name, "Hinweis DO NOT USE fehlt")
         check(ini["TRAJ"].get("NO_FORCE_HOMING") == ["0"], name, "NO_FORCE_HOMING ist nicht 0")
 
         # Grenze des langsamsten Generators in den JSON-Dateien des Ordners; jede Datei muss alle drei Achsen haben
@@ -338,18 +333,13 @@ def examples_test():
                   f"Achse {joint}: maxvel nicht gesetzt")
         # Rückmeldung vor den Reglern, Sollposition vor dem Senden: sonst kostet es einen Takt
         order = re.findall(r"(?m)^\s*addf\s+(\S+)\s+servo-thread\s*$", hal)
-        control = ["j0pid.do-pid-calcs"] if "j0pid" in hal else []
-        feedback = ["PRUencoder.capture-position"] if "PRUencoder" in hal else []
-        expected = ["remora.read", *feedback, "remora-not-ok", "motion-command-handler", "motion-controller", *control, "remora.update-freq", "remora.write"]
+        expected = ["remora.read", "remora-not-ok", "motion-command-handler", "motion-controller", "remora.update-freq", "remora.write"]
         check(order == expected and len(re.findall(r"(?m)^\s*addf\s", hal)) == len(expected), files[0].name, f"Reihenfolge im Servo-Thread: {order}")
 
         mpg = (path.parent / "remora-nv-mpg.hal").read_text(encoding="utf-8")
         bits = {f"WH{phase}": int(bit) for phase, bit in re.findall(r"(?m)^\s*net \S+ encoder\.0\.phase-([AB]) <= remora\.input\.(\d+)", mpg)}
-        # die DMA-Beispiele brauchen dafür die große Datei, das steht in ihrer Handrad-HAL
         own = [w for p, c in configs.items() if p.parent == path.parent and (w := wheel(c)) is not None]
-        needed = own or [wheel(configs[folder / "ec500-rt1052-DMA.txt"])]
-        check(own or "remora-nv-mpg.hal" not in [f.name for f in files], name, "Handrad geladen, aber kein NVMPG in der JSON des Ordners")
-        check(len(bits) == 2 and all(bits == w for w in needed), name, f"Handrad an Bits {bits}, in der JSON {needed}")
+        check(own and len(bits) == 2 and all(bits == w for w in own), name, f"Handrad an Bits {bits}, in der JSON {own}")
     return (FAIL if errors else OK), "\n".join(errors) or f"  {len(configs)} JSON-Dateien und {len(inis)} INI-Dateien geprüft"
 
 
@@ -394,6 +384,12 @@ def build_script_test():
 def messages_script_test():
     """tools/board_meldungen.py gegen ein nachgebildetes Board, samt Vergleich des Formats mit messageServer.h."""
     code, _, err = call([sys.executable, TESTS / "test_board_meldungen.py"])
+    return (OK, "") if code == 0 else (FAIL, err.rstrip() or f"  FEHLER Exit-Code {code}")
+
+
+def gui_test():
+    """Logik von tools/remora_gui.py mit Attrappen, ohne Fenster, Board und Programmer."""
+    code, _, err = call([sys.executable, TESTS / "test_remora_gui.py"])
     return (OK, "") if code == 0 else (FAIL, err.rstrip() or f"  FEHLER Exit-Code {code}")
 
 
@@ -759,8 +755,8 @@ def main():
         # von gcc 12 (Debian 12) mit neueren Kerneln zufällig schon beim Start, auch bei einem leeren Programm
         if ctypes.CDLL(None).personality(0x0040000) == -1:
             print("Hinweis: Feste Speicheradressen nicht erlaubt (Container?). Mit gcc 12 können Testprogramme beim Start hängen.")
-    all_names = [n for n, _ in FIRMWARE_TESTS] + ["test_b1_uhr", "main_quelltext", "beispiele", "build_skript", "paketformat", "test_board_meldungen"] + [n for n, _ in PRIVATE_TESTS] + ["hal_uebersetzen", "hal_C-17"] + ["hal_" + c for c, _ in HAL_TESTS] + JOINT_TESTS
-    parser = argparse.ArgumentParser(description="PC-Tests, siehe docs/howto/testen.md")
+    all_names = [n for n, _ in FIRMWARE_TESTS] + ["test_b1_uhr", "main_quelltext", "beispiele", "build_skript", "paketformat", "test_board_meldungen", "test_remora_gui"] + [n for n, _ in PRIVATE_TESTS] + ["hal_uebersetzen", "hal_C-17"] + ["hal_" + c for c, _ in HAL_TESTS] + JOINT_TESTS
+    parser = argparse.ArgumentParser(description="PC-Tests, siehe docs/EN/building-and-testing.md")
     parser.add_argument("tests", nargs="*", metavar="Test", help="nur diese: " + ", ".join(all_names) + "; gemeinsam = alle gemeinsam_*")
     parser.add_argument("--linuxcnc", default=os.environ.get("LINUXCNC_SRC", ""), help="LinuxCNC-Quellen (Ordner mit src/)")
     parser.add_argument("--config", type=Path, metavar="DATEI", help="mit test_config: auch diese Konfiguration prüfen, wie es das Board beim Start tut")
@@ -812,7 +808,7 @@ def run_all(selected, lcnc, report, config=None):
                     report("eigene Konfiguration", *config_check(config))
             except BuildError as e:
                 report(name, FAIL, "  nicht übersetzbar:\n" + str(e))
-    for name, test in (("test_b1_uhr", clock_test), ("main_quelltext", main_test), ("beispiele", examples_test), ("build_skript", build_script_test), ("paketformat", layout_test), ("test_board_meldungen", messages_script_test),
+    for name, test in (("test_b1_uhr", clock_test), ("main_quelltext", main_test), ("beispiele", examples_test), ("build_skript", build_script_test), ("paketformat", layout_test), ("test_board_meldungen", messages_script_test), ("test_remora_gui", gui_test),
                        *PRIVATE_TESTS):
         if selected(name):
             try:

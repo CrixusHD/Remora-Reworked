@@ -1,4 +1,4 @@
-// Freigabe in RemoraComms: jede Zeile der Zustandstabelle (protokollentwurf.md, Abschnitt 2), Zeitlimit, alte und doppelte
+// Freigabe in RemoraComms: jede Zeile der Zustandstabelle, Zeitlimit, alte und doppelte
 // WRITEs, Sperre, Statusanzeige.
 #include "fakes/link.h"
 #include "check.h"
