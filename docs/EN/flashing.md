@@ -288,8 +288,6 @@ Look for these lines in the part `=== Start (start) ===`:
 | `No valid configuration in Flash` | No configuration is stored on the board yet |
 | `!! E-STOP: reason 3 …` | The board locks itself because of this |
 
-If the same version was already on the board before, the line `Version` tells you nothing. We do not have a simple proof for this case. It is a good sign if `pyocd` got to the line with `Erased` without errors and the board starts normally afterwards.
-
 **The last two lines of the table are not an error the first time.** Without a configuration the board does not move anything, this is intentional. If something else was still in the memory, a different number may appear instead of `3`. The lock is gone as soon as you have uploaded a configuration: [installation.md](installation.md). All numbers are listed in the [configuration reference](configuration-reference.md).
 
 If Remora was already on the board before, it continues to load the old configuration. In that case, check before switching on the drives whether it still fits: [installation.md, "Updating from an older version"](installation.md).
@@ -312,6 +310,6 @@ Always first: power off, and only then check the wires and the jumper. "Seen our
 | Flashing worked, but no `ping` | Jumper still in place, board was not without power, wrong address on the PC or wrong cable | Repeat step 7 from item 7, check step 8 items 1 and 2 | derived |
 | `ping` works, but `Keine Antwort: Board aus, kein Netz, Firmware ohne diese Funktion oder LinuxCNC verbunden …` (No reply: board off, no network, firmware without this function or LinuxCNC connected …) | Usually an older firmware is still running or LinuxCNC is open | Close LinuxCNC. Otherwise flash again | source code of the script |
 
-**If none of this helps:** Write in the [Forum](https://forum.linuxcnc.org/18-computer/44828-remora-ethernet-nvem-ec300-ec500-cnc-board) which board (marking on the chip), which programmer and which command you used, and include the complete output of `pyocd`.
+**If none of this helps:** Open an [issue on GitHub](https://github.com/CrixusHD/Remora-Reworked/issues). Write which board (marking on the chip), which programmer and which command you used, and include the complete output of `pyocd`.
 
 **Did it work?** Continue with [Installing Remora with LinuxCNC](installation.md).
