@@ -81,10 +81,6 @@ The pins on the other side (`TDO`, `nRST`, `U_TX`, `U_RX`) are normally not need
 
 **The manufacturer's firmware is overwritten.** After that the board no longer works with Mach3. We do not have a file to restore it.
 
-**Back it up first?** We did not manage to do this, so do not count on it:
-- With the jumper in place, simple reading (`savemem` in `pyocd`) gave us only a pattern instead of the real content. There was **no error message**. **[tried]**
-- An owner of an EC300 gives a command for making a backup, without the jumper in place. ([Forum](https://forum.linuxcnc.org/18-computer/44828-remora-ethernet-nvem-ec300-ec500-cnc-board?start=2370)) Whether this works on the EC500 and whether such a backup can be written back has not been tried.
-
 ## 4. Connection and boot jumper
 
 **What is the jumper for?** When it is switched on, the processor looks at certain pins. If the jumper is in place, it does not start the firmware from the flash memory but waits in its permanently built-in boot program. This is how the programmer gets access to it.

@@ -81,10 +81,6 @@ Die Pins auf der anderen Seite (`TDO`, `nRST`, `U_TX`, `U_RX`) braucht man für 
 
 **Die Hersteller-Firmware wird überschrieben.** Danach läuft das Board nicht mehr mit Mach3. Eine Datei, um sie wiederherzustellen, haben wir nicht.
 
-**Vorher sichern?** Das haben wir nicht geschafft, rechne also nicht damit:
-- Mit gesetzter Brücke lieferte das einfache Auslesen (`savemem` in `pyocd`) bei uns nur ein Muster statt des echten Inhalts. Es kam **keine Fehlermeldung**. **[erprobt]**
-- Ein Besitzer eines EC300 nennt einen Befehl zum Sichern, ohne gesetzte Brücke. ([Forum](https://forum.linuxcnc.org/18-computer/44828-remora-ethernet-nvem-ec300-ec500-cnc-board?start=2370)) Ob das beim EC500 geht und ob sich so eine Sicherung zurückspielen lässt, ist nicht erprobt.
-
 ## 4. Anschluss und Boot-Brücke
 
 **Wozu die Brücke?** Der Prozessor schaut beim Einschalten auf bestimmte Pins. Ist die Brücke gesetzt, startet er nicht die Firmware aus dem Flash-Speicher, sondern wartet in seinem fest eingebauten Startprogramm. So kommt der Programmer an ihn heran.
